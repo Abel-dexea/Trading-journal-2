@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Journal - Performance Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Supabase JS Client -->
+ <!-- Load Supabase with immediate check -->
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body data-theme="dark">
+
+    <!-- Theme Toggle Button -->
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <span class="sun-icon">☀️</span>
+        <span class="moon-icon">🌙</span>
+    </button>
+
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle">☰</button>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <div class="logo-icon">Cognex</div>
+            <div class="logo-text">
+                <div class="logo-main">TRADING</div>
+                <div class="logo-sub">JOURNAL</div>
+            </div>
+        </div>
+       <div class="nav-item active" data-page="dashboard">
+            <span class="nav-icon"></span>
+            Dashboard
+        </div>
+        <div class="nav-item" data-page="journal">
+            <span class="nav-icon"></span>
+            Journal
+        </div>
+        <div class="nav-item" data-page="checklists">
+            <span class="nav-icon"></span>
+            Checklist
+        </div>
+        <div class="nav-item" data-page="strategies">
+            <span class="nav-icon"></span>
+            Strategies
+        </div>
+        <div class="nav-item" data-page="trades">
+            <span class="nav-icon"></span>
+            Trade Log
+        </div>
+        <div class="nav-item" data-page="analytics">
+            <span class="nav-icon"></span>
+            Analytics
+        </div>
+        <div class="nav-item" data-page="settings">
+            <span class="nav-icon"></span>
+            Settings
+        </div>
+    </div>
+
+    <!-- Sidebar Overlay for Mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Auth Header -->
+        <div class="auth-header" id="authHeader">
+            <div class="auth-buttons" id="authButtons">
+                <button class="btn btn-primary" onclick="authManager?.showAuthModal()">Login</button>
+                <button class="btn btn-secondary" onclick="authManager?.showAuthModal(); setTimeout(() => authManager?.switchAuthMode('signup'), 100)">Sign Up</button>
+            </div>
+      <!-- Replace your existing auth-user-info section in index.html -->
+<div class="auth-user-info" id="authUserInfo" style="display: none;">
+    <div class="user-avatar-container">
+        <!-- Avatar Circle with Initials -->
+        <div class="user-avatar" id="userAvatar">
+            <span class="user-initials" id="userInitials">U</span>
+        </div>
+        
+        <!-- Sidebar Menu (appears on hover) -->
+        <div class="user-menu-sidebar" id="userMenuSidebar">
+            <div class="user-menu-header">
+                <div class="user-menu-avatar">
+                    <span class="user-menu-initials" id="userMenuInitials">U</span>
+                </div>
+                <div class="user-menu-info">
+                    <div class="user-menu-name" id="userMenuName">User Name</div>
+                    <div class="user-menu-email" id="userMenuEmail">user@example.com</div>
+                </div>
+            </div>
+            
+            <div class="user-menu-divider"></div>
+            
+            <div class="user-menu-items">
+                <div class="user-menu-item" onclick="showUserProfile()">
+                    <span class="user-menu-icon">👤</span>
+                    <span>Profile</span>
+                </div>
+                <div class="user-menu-item" onclick="showUserSettings()">
+                    <span class="user-menu-icon">⚙️</span>
+                    <span>Settings</span>
+                </div>
+                <div class="user-menu-item" onclick="showUserAccount()">
+                    <span class="user-menu-icon">💳</span>
+                    <span>Account</span>
+                </div>
+                <div class="user-menu-divider"></div>
+                <div class="user-menu-item logout-item" onclick="logoutUser()">
+                    <span class="user-menu-icon">🚪</span>
+                    <span>Sign Out</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>     
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboardPage" class="page-content active">
+            <div class="header">
+                <h1 class="title">Trading Dashboard</h1>
+            </div>
+
+            <div class="account-section">
+                <div class="account-selector">
+                    <label style="font-weight: 600; color: var(--text);">Account:</label>
+                    <div class="dropdown" id="accountDropdown">
+                        <button class="account-switcher" onclick="toggleDropdown('accountDropdown')">
+                            <span id="currentAccountName">Main Account</span>
+                            <span class="dropdown-arrow">▼</span>
+                        </button>
+                        <div class="dropdown-content" id="accountDropdownContent">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="balance-toggle">
+                    <div class="balance-section">
+                        <span style="font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Balance</span>
+                        <div class="balance-display" id="balanceDisplay">$0.00</div>
+                    </div>
+                    <div class="balance-section">
+                        <span style="font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">P&L</span>
+                        <div class="balance-display" id="pnlDisplay">$0.00</div>
+                    </div>
+                     <div class="balance-section">
+                        <span style="font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Total</span>
+                         <div class="balance-display" id="currentBalanceDisplay">$0.00</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px;">
+                   
+                </div>
+            </div>
+
+            <div class="calendar-controls">
+                <div class="month-nav">
+                    <button class="nav-btn" id="prevMonth">‹</button>
+                    <div class="month-year" id="monthYear">December 2024</div>
+                    <button class="nav-btn" id="nextMonth">›</button>
+                </div>
+                <div class="view-toggle">
+                    <div class="dropdown" id="monthDropdown">
+                        <button class="view-btn active" id="monthViewBtn">Month</button>
+                        <div class="dropdown-content" id="monthDropdownContent">
+                            <div class="dropdown-item" data-month="0">January</div>
+                            <div class="dropdown-item" data-month="1">February</div>
+                            <div class="dropdown-item" data-month="2">March</div>
+                            <div class="dropdown-item" data-month="3">April</div>
+                            <div class="dropdown-item" data-month="4">May</div>
+                            <div class="dropdown-item" data-month="5">June</div>
+                            <div class="dropdown-item" data-month="6">July</div>
+                            <div class="dropdown-item" data-month="7">August</div>
+                            <div class="dropdown-item" data-month="8">September</div>
+                            <div class="dropdown-item" data-month="9">October</div>
+                            <div class="dropdown-item" data-month="10">November</div>
+                            <div class="dropdown-item" data-month="11">December</div>
+                        </div>
+                    </div>
+                    <button class="view-btn" id="yearViewBtn">Year</button>
+                </div>
+            </div>
+
+            <div class="calendar" id="monthView">
+                <div class="calendar-header">
+                    <div class="day-header">Mon</div>
+                    <div class="day-header">Tue</div>
+                    <div class="day-header">Wed</div>
+                    <div class="day-header">Thu</div>
+                    <div class="day-header">Fri</div>
+                    <div class="day-header">Sat</div>
+                    <div class="day-header">Sun</div>
+                   
+                </div>
+                <div class="calendar-grid" id="calendarGrid">
+                    <!-- Calendar days will be generated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="year-overview" id="yearView" style="display: none;">
+                <!-- Year view will be generated by JavaScript -->
+            </div>
+
+            <!-- Dashboard Cards Below Calendar -->
+            <div class="dashboard-cards">
+                <div class="dashboard-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Quick Stats</h3>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                        <span style="color: var(--muted);">Total Trades:</span>
+                        <span style="color: var(--text); font-weight: 600;" id="totalTradesCount">0</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                        <span style="color: var(--muted);">Win Rate:</span>
+                        <span style="color: var(--success); font-weight: 600;" id="winRate">0%</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                        <span style="color: var(--muted);">Total P&L:</span>
+                        <span style="font-weight: 600;" id="totalPnL">$0.00</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--muted);">Best Day:</span>
+                        <span style="color: var(--success); font-weight: 600;" id="bestDay">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Recent Trades</h3>
+                    <div id="recentTrades">
+                        <div style="text-align: center; color: var(--muted); padding: 20px;">
+                            No trades yet
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Actions</h3>
+                    <div style="margin-bottom: 16px;">
+                        <button class="btn btn-primary add-btn" data-type="trade">Add Trade</button>
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <button class="btn btn-secondary add-btn" data-type="note">Add Journal Note</button>
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <button class="btn btn-secondary add-btn" data-type="strategy">Add Strategy</button>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <div class="toggle-btn active">Live Trading</div>
+                        <div class="toggle-btn">Demo Mode</div>
+                    </div>
+                </div>
+
+                <div class="dashboard-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Monthly Overview</h3>
+                    <div class="monthly-overview" id="monthlyOverview">
+                        <div class="month-summary-card">
+                            <div class="month-summary-name">This Month</div>
+                            <div class="month-summary-pnl" id="thisMonthPnL">$0.00</div>
+                            <div class="month-summary-trades" id="thisMonthTrades">0 trades</div>
+                        </div>
+                        <div class="month-summary-card">
+                            <div class="month-summary-name">Last Month</div>
+                            <div class="month-summary-pnl" id="lastMonthPnL">$0.00</div>
+                            <div class="month-summary-trades" id="lastMonthTrades">0 trades</div>
+                        </div>
+                        <div class="month-summary-card">
+                            <div class="month-summary-name">Best Month</div>
+                            <div class="month-summary-pnl" id="bestMonthPnL">$0.00</div>
+                            <div class="month-summary-trades" id="bestMonthTrades">0 trades</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategies Page -->
+        <div id="strategiesPage" class="page-content">
+            <div class="header">
+                <h1 class="title">Trading Strategies</h1>
+                <button class="btn btn-primary add-btn" data-type="strategy">+ Add Strategy</button>
+            </div>
+            <div id="strategiesContainer" class="notes-container">
+                <!-- Strategy items will be dynamically generated -->
+            </div>
+        </div>
+
+        <!-- Journal Page -->
+        <div id="journalPage" class="page-content">
+            <div class="header">
+                <h1 class="title">Trading Journal</h1>
+                <button class="btn btn-primary add-btn" data-type="note">+ Add Note</button>
+            </div>
+            <div id="journalNotes" class="notes-container">
+                <!-- Journal notes will be dynamically generated -->
+            </div>
+        </div>
+
+        <!-- Checklists Page -->
+        <div id="checklistsPage" class="page-content">
+            <div class="header">
+                <h1 class="title">Trading Checklists</h1>
+                <button class="btn btn-primary add-btn" data-type="checklist">+ Add Checklist</button>
+            </div>
+            <div id="checklistsContainer" class="checklists-container">
+                <!-- Checklists will be dynamically generated -->
+            </div>
+        </div>
+
+        <!-- Trade Log Page -->
+        <div id="tradesPage" class="page-content">
+            <div class="header">
+                <h1 class="title">Trade Log</h1>
+                <button class="btn btn-primary add-btn" data-type="trade">+ Add Trade</button>
+            </div>
+            <div class="trade-log" id="tradeLog">
+                <div class="trade-log-header">
+                    <div class="trade-log-title">Recent Trades</div>
+                    <div style="font-size: 14px; color: var(--muted);">Total: <span id="tradeCount">0</span> trades</div>
+                </div>
+                <div class="trade-log-body" id="tradeLogBody">
+                    <!-- Trade entries will be dynamically generated -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Page -->
+        <div id="analyticsPage" class="page-content">
+            <div class="header">
+                <h1 class="title">Analytics & Performance</h1>
+                <div class="time-filter">
+                    <button class="toggle-btn active" id="analyticsAllBtn">All Time</button>
+                    <button class="toggle-btn" id="analyticsDayBtn">This Month</button>
+                </div>
+            </div>
+            <div class="analytics-content">
+                <div class="main-chart">
+                    <div style="text-align: center;">
+                        <h3 style="color: var(--text);">Performance Chart</h3>
+                        <p style="color: var(--muted);">Chart visualization will be implemented here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settingsPage" class="page-content">
+            <div class="header">
+                <h1 class="title">Settings</h1>
+            </div>
+            <div class="settings-content">
+                <div class="settings-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Account Management</h3>
+                    <div class="account-management-section">
+                        <div class="current-account-info">
+                            <div class="settings-item">
+                                <span style="color: var(--text);">Current Account Name</span>
+                                <input type="text" class="form-input" id="settingsAccountName" placeholder="Enter account name" style="width: 200px;">
+                            </div>
+                            <div class="settings-item">
+                                <span style="color: var(--text);">Initial Balance</span>
+                                <input type="number" class="form-input" id="settingsInitialBalance" placeholder="0.00" step="0.01" style="width: 150px;">
+                            </div>
+                            <div class="settings-item">
+                                <span style="color: var(--text);">Account Actions</span>
+                                <div style="display: flex; gap: 8px;">
+                                    <button class="btn btn-primary" onclick="saveAccountSettings()">Save Changes</button>
+                                    <button class="btn btn-secondary" onclick="addNewAccount()">+ Add Account</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accounts-list">
+                            <h4 style="color: var(--text); margin-bottom: 12px; font-weight: 600;">All Accounts</h4>
+                            <div id="settingsAccountsList">
+                                <!-- Account list will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Appearance</h3>
+                    <div class="settings-item">
+                        <span style="color: var(--text);">Theme</span>
+                        <div style="display: flex; gap: 8px;">
+                            <div class="toggle-btn active">Dark</div>
+                            <div class="toggle-btn">Light</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Account Settings</h3>
+                    <div class="settings-item">
+                        <span style="color: var(--text);">Default Currency</span>
+                        <select class="form-input" style="width: 120px;">
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
+                            <option value="JPY">JPY (¥)</option>
+                        </select>
+                    </div>
+                    <div class="settings-item">
+                        <span style="color: var(--text);">Time Zone</span>
+                        <select class="form-input" style="width: 200px;">
+                            <option value="UTC">UTC</option>
+                            <option value="US/Eastern">US Eastern</option>
+                            <option value="US/Pacific">US Pacific</option>
+                            <option value="Europe/London">London</option>
+                            <option value="Europe/Stockholm">Stockholm</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Data Management</h3>
+                    <div class="settings-item">
+                        <span style="color: var(--text);">Export Data</span>
+                        <button class="btn btn-secondary">Export CSV</button>
+                    </div>
+                    <div class="settings-item">
+                        <span style="color: var(--text);">Import Data</span>
+                        <button class="btn btn-secondary">Import CSV</button>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3 style="color: var(--text); margin-bottom: 16px; font-weight: 700;">Notifications</h3>
+                    <div class="settings-item">
+                        <span style="color: var(--text);">Daily Summary</span>
+                        <div style="display: flex; gap: 8px;">
+                            <div class="toggle-btn active">On</div>
+                            <div class="toggle-btn">Off</div>
+                        </div>
+                    </div>
+                    <div class="settings-item">
+                        <span style="color: var(--text);">Trade Reminders</span>
+                        <div style="display: flex; gap: 8px;">
+                            <div class="toggle-btn">On</div>
+                            <div class="toggle-btn active">Off</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Day Trades Modal -->
+    <div class="modal" id="dayTradesModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="dayTradesModalTitle">Trades for Date</h2>
+                <button class="close-btn close-modal" id="dayTradesModalClose">&times;</button>
+            </div>
+            
+            <div class="day-trades-container">
+                <div class="day-trades-summary">
+                    <div class="day-pnl" id="dayTotalPnL">Total P&L: $0.00</div>
+                    <div class="day-trade-count" id="dayTradeCount">0 trades</div>
+                </div>
+                
+                <div class="day-trades-list" id="dayTradesList">
+                    <!-- Trades for selected day will be displayed here -->
+                </div>
+                
+                <div class="day-trades-actions">
+                    <button class="btn btn-primary add-btn" data-type="trade">+ Add New Trade</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trade Details Modal -->
+    <div class="modal" id="tradeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Add Trade Details</h2>
+                <button class="close-btn close-modal" id="modalCloseBtn">&times;</button>
+            </div>
+            
+            <form id="tradeForm">
+                <div class="form-group">
+                    <label class="form-label">Symbol/Instrument</label>
+                    <input type="text" class="form-input" id="symbol" placeholder="e.g., EURUSD, AAPL, BTC" required>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Entry Price</label>
+                        <input type="number" class="form-input" id="entryPrice" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Exit Price</label>
+                        <input type="number" class="form-input" id="exitPrice" step="0.01" placeholder="0.00" required>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Position Size</label>
+                        <input type="number" class="form-input" id="positionSize" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">P&L ($)</label>
+                        <input type="number" class="form-input" id="pnl" step="0.01" placeholder="0.00" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Trade Type</label>
+                    <select class="form-input" id="tradeType">
+                        <option value="long">Long</option>
+                        <option value="short">Short</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Notes & Analysis</label>
+                    <textarea class="form-input form-textarea" id="notes" placeholder="What was your strategy? What did you learn? Market conditions?"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Screenshots</label>
+                    <div class="image-upload" id="imageUpload">
+                        <div>📷 Click to upload chart screenshots</div>
+                        <div style="font-size: 12px; color: var(--muted); margin-top: 5px;">PNG, JPG up to 10MB</div>
+                    </div>
+                    <input type="file" id="imageInput" multiple accept="image/*" style="display: none;">
+                    <div id="imagePreview"></div>
+                </div>
+                
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary">Save Trade</button>
+                    <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Note Modal -->
+    <div class="modal" id="noteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="noteModalTitle">Add Note</h2>
+                <button class="close-btn close-modal" id="noteModalClose">&times;</button>
+            </div>
+            <form id="noteForm">
+                <div class="form-group">
+                    <label class="form-label">Note Content</label>
+                    <textarea class="form-input form-textarea" id="noteContent" placeholder="Enter your trading thoughts, observations, or analysis..." required></textarea>
+                </div>
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary">Save Note</button>
+                    <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Strategy Modal -->
+    <div class="modal" id="strategyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="strategyModalTitle">Add Strategy</h2>
+                <button class="close-btn close-modal" id="strategyModalClose">&times;</button>
+            </div>
+            <form id="strategyForm">
+                <div class="form-group">
+                    <label class="form-label">Strategy Title</label>
+                    <input type="text" class="form-input" id="strategyTitle" placeholder="e.g., Moving Average Crossover" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Strategy Description</label>
+                    <textarea class="form-input form-textarea" id="strategyDescription" placeholder="Describe your trading strategy, entry/exit rules, risk management..." required></textarea>
+                </div>
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary">Save Strategy</button>
+                    <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<!-- Single Auth Modal -->
+<div class="modal" id="authModal">
+    <div class="modal-content auth-modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title" id="authModalTitle">Welcome Back</h2>
+            <button class="close-btn" id="authModalClose">&times;</button>
+        </div>
+        
+        <div class="auth-container">
+            <!-- Toggle Buttons -->
+            <div class="auth-toggle">
+                <button class="auth-toggle-btn active" data-mode="login">Sign In</button>
+                <button class="auth-toggle-btn" data-mode="signup">Sign Up</button>
+            </div>
+            
+            <!-- Single Form -->
+            <form id="authForm" class="auth-form">
+                <!-- Name field - only show for signup -->
+                <div class="form-group" id="nameGroup" style="display: none;">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="authName" class="form-input" placeholder="Enter your full name">
+                </div>
+                
+                <!-- Email field -->
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="authEmail" class="form-input" placeholder="Enter your email" required>
+                </div>
+                
+                <!-- Password field -->
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="authPassword" class="form-input" placeholder="Enter your password" required>
+                </div>
+                
+                <!-- Confirm Password - only show for signup -->
+                <div class="form-group" id="confirmPasswordGroup" style="display: none;">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" id="authConfirmPassword" class="form-input" placeholder="Confirm your password">
+                </div>
+                
+                <!-- Loading indicator -->
+                <div id="authLoading" class="auth-loading" style="display: none;">
+                    <div class="loading-spinner"></div>
+                    <span>Authenticating...</span>
+                </div>
+                
+                <!-- Error message -->
+                <div id="authError" class="auth-error" style="display: none;"></div>
+                
+                <!-- Submit button -->
+                <button type="submit" id="authSubmit" class="btn btn-primary auth-submit">
+                    Sign In
+                </button>
+                
+                <!-- Demo mode button -->
+                <button type="button" id="useDemoMode" class="btn btn-secondary auth-demo">
+                    Continue as Guest
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+    <!-- Checklist Management Modal -->
+    <div class="modal" id="checklistModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="checklistModalTitle">Add Checklist</h2>
+                <button class="close-btn close-modal" id="checklistModalClose">&times;</button>
+            </div>
+            <form id="checklistForm">
+                <div class="form-group">
+                    <label class="form-label">Checklist Title</label>
+                    <input type="text" class="form-input" id="checklistTitle" placeholder="Enter checklist title" required>
+                </div>
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary">Create Checklist</button>
+                    <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Checklist Item Modal -->
+    <div class="modal" id="checklistItemModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="checklistItemModalTitle">Add Checklist Item</h2>
+                <button class="close-btn close-modal" id="checklistItemModalClose">&times;</button>
+            </div>
+            <form id="checklistItemForm">
+                <div class="form-group">
+                    <label class="form-label">Item Text</label>
+                    <input type="text" class="form-input" id="checklistItemText" placeholder="Enter checklist item" required>
+                </div>
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary">Add Item</button>
+                    <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+   <!-- Custom Prompt Modal for Account Name Input -->
+    <div class="modal" id="promptModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="promptModalTitle">Enter Information</h2>
+                <button class="close-btn close-modal" id="promptModalClose">&times;</button>
+            </div>
+            <form id="promptForm">
+                <div class="form-group">
+                    <label class="form-label" id="promptLabel">Enter value:</label>
+                    <input type="text" class="form-input" id="promptInput" placeholder="Enter value..." required>
+                </div>
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary" id="promptSubmit">Confirm</button>
+                    <button type="button" class="btn btn-secondary close-modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="confirmModalTitle">Confirm Action</h2>
+                <button class="close-btn close-modal" id="confirmModalClose">&times;</button>
+            </div>
+            <div style="padding: 0 28px 28px;">
+                <div class="confirmation-message" id="confirmMessage">
+                    Are you sure you want to proceed?
+                </div>
+                <div style="margin-top: 30px; display: flex; gap: 12px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary close-modal" id="confirmCancel">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmSubmit">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<!-- Success/Error Message -->
+<div class="message" id="messageBox"></div>
+
+<script>
+// Force wait for Supabase
+window.addEventListener('DOMContentLoaded', function() {
+    function checkSupabase() {
+        if (window.supabase) {
+            console.log('Supabase confirmed loaded');
+            window.SUPABASE_READY = true;
+        } else {
+            console.log('Still waiting for Supabase...');
+            setTimeout(checkSupabase, 100);
+        }
+    }
+    checkSupabase();
+});
+</script>
+
+
+<script>
+// Force check that Supabase loaded properly
+window.addEventListener('load', function() {
+    setTimeout(() => {
+        console.log('After page load - window.supabase:', window.supabase);
+        console.log('After page load - window keys with supabase:', Object.keys(window).filter(k => k.toLowerCase().includes('supabase')));
+        
+        // Sometimes Supabase is available under a different name
+        if (window.createClient) {
+            console.log('Found createClient directly on window');
+            window.supabase = { createClient: window.createClient };
+        }
+        
+        // Check if it's under a different namespace
+        if (window.Supabase) {
+            console.log('Found Supabase under capital S');
+            window.supabase = window.Supabase;
+        }
+    }, 1000);
+});
+</script>
+
+<!-- Give Supabase time to initialize -->
+<script>
+window.addEventListener('load', function() {
+    setTimeout(() => {
+        console.log('Checking Supabase after page load:', !!window.supabase);
+        if (window.supabase) {
+            console.log('Supabase is available, createClient:', !!window.supabase.createClient);
+        }
+    }, 1000);
+});
+</script>
+
+<script src="js/utils.js"></script>
+<script src="js/database.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/modals.js"></script>
+<script src="js/calendar.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/main.js"></script>
+
+
+    <script>
+        // Simple theme toggle integration
+        document.addEventListener('DOMContentLoaded', () => {
+            const themeToggle = document.getElementById('themeToggle');
+            const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+            const sidebar = document.getElementById('sidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            
+            // Theme toggle functionality
+            let currentTheme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            
+            themeToggle?.addEventListener('click', () => {
+                currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', currentTheme);
+                localStorage.setItem('theme', currentTheme);
+                
+                // Add click animation
+                themeToggle.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    themeToggle.style.transform = '';
+                }, 150);
+            });
+            
+            // Mobile menu functionality
+            mobileMenuToggle?.addEventListener('click', () => {
+                sidebar.classList.toggle('mobile-open');
+                sidebarOverlay.classList.toggle('show');
+            });
+            
+            sidebarOverlay?.addEventListener('click', () => {
+                sidebar.classList.remove('mobile-open');
+                sidebarOverlay.classList.remove('show');
+            });
+            
+            // Update meta theme color
+            const updateMetaThemeColor = (theme) => {
+                let metaThemeColor = document.querySelector('meta[name="theme-color"]');
+                if (!metaThemeColor) {
+                    metaThemeColor = document.createElement('meta');
+                    metaThemeColor.name = 'theme-color';
+                    document.head.appendChild(metaThemeColor);
+                }
+                metaThemeColor.content = theme === 'dark' ? '#0f1629' : '#ffffff';
+            };
+            
+            updateMetaThemeColor(currentTheme);
+        });
+    </script>
+</body>
+</html>
+   
